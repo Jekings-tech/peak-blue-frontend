@@ -2453,3 +2453,101 @@ section.content-section {
         margin-bottom: 1.5rem;
     }
 }
+/* --- NEW PULSE MARKER STYLES --- */
+
+/* Parent container for the current location marker */
+.current-pulse-marker {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+    width: 20px;
+    height: 20px;
+    position: relative;
+    z-index: 1000; /* Ensure it is above other markers/lines */
+}
+
+/* The small inner dot (the precise location) */
+.current-pulse-marker .inner-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    position: absolute;
+    z-index: 1001;
+    border: 2px solid white; /* High visibility against the pulse ring */
+    box-shadow: 0 0 5px rgba(0, 0, 0, 0.5);
+}
+
+/* The pulsating ring effect */
+.current-pulse-marker .outer-pulse {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    position: absolute;
+    border-width: 3px;
+    border-style: solid;
+    opacity: 0.7;
+    z-index: 1000;
+    animation: pulse 1.5s infinite ease-out;
+}
+
+@keyframes pulse {
+    0% {
+        transform: scale(1);
+        opacity: 0.7;
+    }
+    50% {
+        transform: scale(2.5);
+        opacity: 0.1;
+    }
+    100% {
+        transform: scale(1);
+        opacity: 0.7;
+    }
+}
+
+/* The label for the current location marker */
+.current-pulse-marker .current-label {
+    position: absolute;
+    bottom: -20px; 
+    left: 50%;
+    transform: translateX(-50%);
+    white-space: nowrap;
+    font-size: 0.8rem;
+    font-weight: bold;
+    color: #333; /* Dark text for light map background */
+    background: white;
+    padding: 2px 5px;
+    border-radius: 3px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+/* --- OTHER MARKER STYLES (Origin/Destination) --- */
+/* Ensure the standard markers are visible on the new light map style */
+.custom-map-marker .marker-pin {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    color: white;
+    font-size: 14px;
+    border: 3px solid white; /* A white ring for better visibility */
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.4);
+}
+
+.custom-map-marker .marker-label {
+    position: absolute;
+    bottom: -15px; 
+    left: 50%;
+    transform: translateX(-50%);
+    white-space: nowrap;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #333;
+    background: white;
+    padding: 1px 4px;
+    border-radius: 3px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
