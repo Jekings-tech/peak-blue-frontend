@@ -94,8 +94,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const trackingResultsDiv = document.getElementById('trackingResults');
 
     // Use a relative path or your domain for API in production
-    // const API_BASE_URL = 'https://blue-peak-logistics.onrender.com/api'; 
-    const API_BASE_URL = '/api'; // Use relative path for flexibility
+    const API_BASE_URL = 'https://blue-peak-logistics.onrender.com/api'; 
+     // Use relative path for flexibility
 
     if (trackingForm && trackingNumberInput && trackingResultsDiv) {
         trackingForm.addEventListener('submit', async (event) => {
