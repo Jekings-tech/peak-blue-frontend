@@ -1,6 +1,11 @@
 // Global variable to hold the Leaflet map instance
 let currentLeafletMapInstance = null;
 
+// ⭐ IMPORTANT: REPLACE THIS WITH YOUR REAL MAPBOX PUBLIC ACCESS TOKEN
+// This token is required for the professional tile layers.
+// Get one for free at https://account.mapbox.com/access-tokens/
+const MAPBOX_ACCESS_TOKEN = 'pk.eyJ1IjoiamVraW5nczEyMyIsImEiOiJjbWhmNGFqNzMwMGc1MmtzNjQ0eDc3dzliIn0.jE7zg8hDY2Fuj5iNOBSM1w'; 
+
 document.addEventListener('DOMContentLoaded', () => {
 
     // --- Responsive Navigation Toggle (Unchanged) ---
@@ -95,7 +100,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Use a relative path or your domain for API in production
     const API_BASE_URL = 'https://blue-peak-logistics.onrender.com/api'; 
-     // Use relative path for flexibility
+    // Use relative path for flexibility
 
     if (trackingForm && trackingNumberInput && trackingResultsDiv) {
         trackingForm.addEventListener('submit', async (event) => {
@@ -110,7 +115,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     // Add timeout to prevent hanging
                     const controller = new AbortController();
                     
-                    // ✅ FIX: Increase client timeout to 15 seconds (15000ms) to match server's handling time
+                    // Client timeout set to 15 seconds (15000ms) 
                     const timeoutId = setTimeout(() => controller.abort(), 15000); 
 
                     const response = await fetch(`${API_BASE_URL}/track/${trackingNumber}`, {
@@ -163,7 +168,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // --- ENHANCED: Function to display tracking results with correct property names ---
+    // --- ENHANCED: Function to display tracking results with next-level map ---
     function displayActualTrackingResults(shipment) {
         if (!shipment || typeof shipment !== 'object') {
             trackingResultsDiv.innerHTML = '<div class="error-state"><i class="fas fa-exclamation-circle"></i><h3>Unable to load tracking details</h3><p>Please try again or contact support.</p></div>';
@@ -182,33 +187,33 @@ document.addEventListener('DOMContentLoaded', () => {
             case 'Delivered':
                 statusClass = 'status-delivered';
                 statusIcon = 'fa-check-circle';
-                statusColor = '#28a745';
+                statusColor = '#28a745'; // Green
                 break;
             case 'In Transit':
                 statusClass = 'status-in-transit';
                 statusIcon = 'fa-truck-moving';
-                statusColor = '#007bff';
+                statusColor = '#007bff'; // Blue
                 break;
             case 'Pending Pickup':
             case 'Pending':
                 statusClass = 'status-pending';
                 statusIcon = 'fa-box-open';
-                statusColor = '#6c757d';
+                statusColor = '#6c757d'; // Gray
                 break;
             case 'On Hold':
                 statusClass = 'status-on-hold';
                 statusIcon = 'fa-pause-circle';
-                statusColor = '#ffc107';
+                statusColor = '#ffc107'; // Yellow
                 break;
             case 'Exception':
                 statusClass = 'status-exception';
                 statusIcon = 'fa-exclamation-triangle';
-                statusColor = '#dc3545';
+                statusColor = '#dc3545'; // Red
                 break;
             case 'Out for Delivery':
                 statusClass = 'status-out-for-delivery';
                 statusIcon = 'fa-shipping-fast';
-                statusColor = '#17a2b8';
+                statusColor = '#17a2b8'; // Cyan
                 break;
             default:
                 statusClass = 'status-unknown';
@@ -256,7 +261,6 @@ document.addEventListener('DOMContentLoaded', () => {
         };
 
         // --- FIXED: Use correct property names from backend ---
-        // Using || for optional fallback, though the backend is fixed to use snake_case
         const trackingId = shipment.tracking_id || shipment.trackingId;
         const currentLocation = shipment.current_location || shipment.currentLocation;
         const originLocation = shipment.origin_location || shipment.originLocation;
@@ -284,7 +288,6 @@ document.addEventListener('DOMContentLoaded', () => {
         const destinationCoords = shipment.destination_coords || shipment.destinationCoords;
 
         // --- Timeline Generation (Enhanced) ---
-        // Use location_history array if available, otherwise use the simpler one-step timeline
         let historyEvents = shipment.location_history && shipment.location_history.length > 0
             ? [...shipment.location_history].reverse().map(item => ({ // Reverse for most recent first
                 date: formatDisplayDateTimeLocal(item.timestamp),
@@ -294,10 +297,8 @@ document.addEventListener('DOMContentLoaded', () => {
             }))
             : [];
         
-        // Add a final status/delivery event if not already the last one
         if (shipment.status === 'Delivered' && historyEvents.length > 0) {
-            // Ensure Delivered status is the very last one
-            const isDeliveredLogged = historyEvents.some(e => e.description.includes('Delivered'));
+            const isDeliveredLogged = historyEvents.some(e => e.description.includes('delivered'));
             if (!isDeliveredLogged) {
                 historyEvents.unshift({
                     date: formatDisplayDateTimeLocal(lastUpdated),
@@ -309,7 +310,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         
         if (historyEvents.length === 0 && createdAt) {
-            // Fallback to simple creation/status steps if no location history
             let simpleSteps = [];
             simpleSteps.push({
                 date: formatDisplayDateTimeLocal(createdAt),
@@ -391,16 +391,16 @@ document.addEventListener('DOMContentLoaded', () => {
                 </div>
 
                 <div class="card-body">
+                    <div class="detail-section map-section-container">
+                        <h3><i class="fas fa-map-marked-alt"></i> Shipment Route</h3>
+                        <div id="map" class="tracking-map"></div>
+                    </div>
+
                     <div class="detail-section">
                         <h3><i class="fas fa-history"></i> Tracking History</h3>
                         <div class="tracking-timeline">
                             ${trackingTimelineHtml || '<p class="no-timeline">No tracking history available yet.</p>'}
                         </div>
-                    </div>
-
-                    <div class="detail-section">
-                        <h3><i class="fas fa-map-marked-alt"></i> Shipment Route</h3>
-                        <div id="map" class="tracking-map"></div>
                     </div>
 
                     <div class="detail-section">
@@ -484,7 +484,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         trackingResultsDiv.innerHTML = resultsHTML;
 
-        // --- PROFESSIONAL MAP INTEGRATION ---
+        // --- NEXT-LEVEL MAP INTEGRATION ---
         if (currentLeafletMapInstance) {
             currentLeafletMapInstance.remove();
             currentLeafletMapInstance = null;
@@ -499,40 +499,47 @@ document.addEventListener('DOMContentLoaded', () => {
             const hasDestination = destinationCoords && destinationCoords.lat && destinationCoords.lng;
             const hasCurrent = currentLocationCoords && currentLocationCoords.lat && currentLocationCoords.lng;
 
-            // Default map center to Current Location, then Origin, then global default
-            let mapCenter = [20, 0]; // Default to center of the world if no data
-            let zoomLevel = 2;
-            
-            // Set the primary point and its fallback
-            let primaryPoint = hasCurrent ? currentLocationCoords : (hasOrigin ? originCoords : null);
-
-            if (primaryPoint) {
-                mapCenter = [parseFloat(primaryPoint.lat), parseFloat(primaryPoint.lng)];
-                zoomLevel = 6; // Zoom in closer if we have a location
-            }
-
             if (hasOrigin || hasDestination || hasCurrent) {
                 try {
-                    currentLeafletMapInstance = L.map('map').setView(mapCenter, zoomLevel);
+                    // Initialize map and set a default view (will be overridden by fitBounds)
+                    currentLeafletMapInstance = L.map('map').setView([20, 0], 2);
 
-                    // Add Mapbox style tile layer for a more modern look (requires Leaflet and Mapbox setup)
-                    // Fallback to OSM if Mapbox isn't configured
-                    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-                        maxZoom: 19,
-                        detectRetina: true
-                    }).addTo(currentLeafletMapInstance);
+                    // ⭐ NEXT-LEVEL MAP STYLE: Mapbox Dark V11
+                    // Requires MAPBOX_ACCESS_TOKEN to be set above
+                    if (MAPBOX_ACCESS_TOKEN && MAPBOX_ACCESS_TOKEN !== 'YOUR_MAPBOX_ACCESS_TOKEN_HERE') {
+                        L.tileLayer(`https://api.mapbox.com/styles/v1/mapbox/dark-v11/tiles/{z}/{x}/{y}?access_token=${MAPBOX_ACCESS_TOKEN}`, {
+                            attribution: 'Map data &copy; <a href="https://www.mapbox.com/">Mapbox</a> contributors',
+                            maxZoom: 18,
+                            id: 'mapbox/dark-v11',
+                            tileSize: 512,
+                            zoomOffset: -1,
+                            detectRetina: true
+                        }).addTo(currentLeafletMapInstance);
+                    } else {
+                        // Fallback to a cleaner OpenStreetMap tile if Mapbox is not configured
+                        L.tileLayer('https://cartodb-basemaps-{s}.global.ssl.fastly.net/dark_all/{z}/{x}/{y}.png', {
+                             attribution: 'Map data &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, Tiles &copy; <a href="https://carto.com/attributions">CartoDB</a>',
+                             subdomains: 'abcd',
+                             maxZoom: 19
+                        }).addTo(currentLeafletMapInstance);
+                    }
 
 
                     let markers = [];
                     let routePoints = [];
 
-                    // --- Custom Marker Icons ---
-                    const createIcon = (iconName, color, label) => L.divIcon({
-                        className: 'custom-map-marker ' + label,
-                        html: `<div style="background-color: ${color};" class="pulse-marker"><i class="fas ${iconName}"></i></div><div class="marker-label">${label}</div>`,
+                    // --- Custom Marker Icons with Pulse Effect ---
+                    const createIcon = (iconName, color, label, isCurrent = false) => L.divIcon({
+                        className: `custom-map-marker ${label.toLowerCase().replace(' ', '-')} ${isCurrent ? 'current-location-marker' : ''}`,
+                        html: `
+                            <div style="background-color: ${color}; border-color: ${color};" class="marker-pin">
+                                <i class="fas ${iconName}"></i>
+                            </div>
+                            <div class="marker-label">${label}</div>
+                            ${isCurrent ? '<div class="pulse-ring" style="border-color: ' + color + ';"></div>' : ''}
+                        `,
                         iconSize: [30, 30],
-                        iconAnchor: [15, 30], // Anchor at the bottom center of the icon for pointer effect
+                        iconAnchor: [15, 30], 
                         popupAnchor: [0, -25]
                     });
 
@@ -540,14 +547,16 @@ document.addEventListener('DOMContentLoaded', () => {
                     if (hasOrigin) {
                         const originLatLng = [parseFloat(originCoords.lat), parseFloat(originCoords.lng)];
                         const originIcon = createIcon('fa-warehouse', '#6c757d', 'Origin');
-                        markers.push(L.marker(originLatLng, { icon: originIcon }).bindPopup(`<strong>Origin:</strong> ${getValue(originLocation)}`));
+                        markers.push(L.marker(originLatLng, { icon: originIcon }).bindPopup(`<strong>🏡 Origin:</strong> ${getValue(originLocation)}`));
                         routePoints.push(originLatLng);
                     }
 
                     // 2. Current Location Marker
                     if (hasCurrent) {
                         const currentLatLng = [parseFloat(currentLocationCoords.lat), parseFloat(currentLocationCoords.lng)];
-                        const currentIcon = createIcon(statusIcon, statusColor, 'Current');
+                        // Use a truck for in-transit, or a box if pending/delivered
+                        const currentMarkerIconName = shipment.status === 'In Transit' || shipment.status === 'Out for Delivery' ? 'fa-truck-moving' : statusIcon;
+                        const currentIcon = createIcon(currentMarkerIconName, statusColor, 'Current Location', true);
                         markers.push(L.marker(currentLatLng, { icon: currentIcon }).bindPopup(`
                             <strong>📦 Current Location</strong><br>
                             ${getValue(currentLocation)}<br>
@@ -563,39 +572,51 @@ document.addEventListener('DOMContentLoaded', () => {
                     if (hasDestination) {
                         const destLatLng = [parseFloat(destinationCoords.lat), parseFloat(destinationCoords.lng)];
                         const destIcon = createIcon('fa-home', '#28a745', 'Destination');
-                        markers.push(L.marker(destLatLng, { icon: destIcon }).bindPopup(`<strong>Destination:</strong> ${getValue(destinationLocation)}`));
+                        markers.push(L.marker(destLatLng, { icon: destIcon }).bindPopup(`<strong>🎯 Destination:</strong> ${getValue(destinationLocation)}`));
                         routePoints.push(destLatLng);
                     }
 
 
                     // --- Draw Route Line ---
-                    // Only draw a line if we have at least two points (e.g., Origin and Current, or Current and Destination)
                     if (routePoints.length >= 2) {
-                        // Plot a line from the last known location (Origin or Current) to the Destination
-                        // If current location is known, plot Current -> Destination. Otherwise, plot Origin -> Destination.
                         let polylineCoords = [];
+                        
+                        // Always plot Origin -> Current Location (if available)
+                        if (hasOrigin && hasCurrent) {
+                            // Line from Origin to Current (completed route segment)
+                            L.polyline([
+                                [parseFloat(originCoords.lat), parseFloat(originCoords.lng)],
+                                [parseFloat(currentLocationCoords.lat), parseFloat(currentLocationCoords.lng)]
+                            ], {
+                                color: statusColor, // Use the status color for the completed part
+                                weight: 5,
+                                opacity: 0.9,
+                                lineCap: 'round'
+                            }).addTo(currentLeafletMapInstance);
 
-                        if (hasCurrent) {
-                            // Current -> Destination (if available)
-                            polylineCoords.push([parseFloat(currentLocationCoords.lat), parseFloat(currentLocationCoords.lng)]);
+                            // Dashed line from Current to Destination (projected route segment)
                             if (hasDestination) {
-                                polylineCoords.push([parseFloat(destinationCoords.lat), parseFloat(destinationCoords.lng)]);
+                                L.polyline([
+                                    [parseFloat(currentLocationCoords.lat), parseFloat(currentLocationCoords.lng)],
+                                    [parseFloat(destinationCoords.lat), parseFloat(destinationCoords.lng)]
+                                ], {
+                                    color: statusColor,
+                                    weight: 5,
+                                    opacity: 0.5,
+                                    dashArray: '10, 10' // Dashed line for remaining route
+                                }).addTo(currentLeafletMapInstance);
                             }
                         } else if (hasOrigin && hasDestination) {
-                            // Origin -> Destination (if package hasn't moved)
-                             polylineCoords = [
-                                [parseFloat(originCoords.lat), parseFloat(originCoords.lng)],
-                                [parseFloat(destinationCoords.lat), parseFloat(destinationCoords.lng)]
-                             ];
-                        }
-                        
-                        if (polylineCoords.length > 0) {
-                            const polyline = L.polyline(polylineCoords, {
-                                color: statusColor,
-                                weight: 4,
-                                opacity: 0.6,
-                                dashArray: '10, 5' // Dashed line for remaining route
-                            }).addTo(currentLeafletMapInstance);
+                            // Only Origin -> Destination (if package hasn't moved yet)
+                             L.polyline([
+                                 [parseFloat(originCoords.lat), parseFloat(originCoords.lng)],
+                                 [parseFloat(destinationCoords.lat), parseFloat(destinationCoords.lng)]
+                             ], {
+                                 color: '#007bff', 
+                                 weight: 5,
+                                 opacity: 0.5,
+                                 dashArray: '10, 10'
+                             }).addTo(currentLeafletMapInstance);
                         }
                     }
                     
@@ -605,27 +626,35 @@ document.addEventListener('DOMContentLoaded', () => {
                     // Fit the map view to contain all markers
                     if (markers.length > 0) {
                         const group = new L.featureGroup(markers);
-                        currentLeafletMapInstance.fitBounds(group.getBounds().pad(0.1)); // padding ensures markers aren't on the edge
+                        // Add some padding to ensure markers aren't right on the edge
+                        currentLeafletMapInstance.fitBounds(group.getBounds().pad(0.2)); 
+                    } else {
+                        // If only one point (Origin or Destination) exists, set a reasonable zoom
+                        let primaryPoint = hasOrigin ? originCoords : (hasDestination ? destinationCoords : null);
+                        if (primaryPoint) {
+                            currentLeafletMapInstance.setView([parseFloat(primaryPoint.lat), parseFloat(primaryPoint.lng)], 6);
+                        }
                     }
 
-                    // Fix map sizing issue after load (essential for tab/div rendering)
+                    // ⭐ CRITICAL FIX FOR MOBILE/CONTAINER SIZING:
+                    // Force Leaflet to recalculate the map dimensions after the results HTML is rendered.
                     setTimeout(() => {
                         if (currentLeafletMapInstance) {
                             currentLeafletMapInstance.invalidateSize();
                         }
-                    }, 300);
+                    }, 50);
 
                 } catch (error) {
                     console.error('Map initialization failed:', error);
-                    showFallbackMap();
+                    showFallbackMap(originLocation, destinationLocation);
                 }
             } else {
                 // No coordinates at all (neither origin, current, nor destination)
-                showFallbackMap();
+                showFallbackMap(originLocation, destinationLocation);
             }
         }
 
-        function showFallbackMap() {
+        function showFallbackMap(originLocation, destinationLocation) {
             const mapDiv = document.getElementById('map');
             if (mapDiv) {
                 mapDiv.innerHTML = `
